@@ -22,7 +22,7 @@ React · TypeScript · Express · Azure SQL · Azure Functions · Bicep
 
 - [Overview](#overview) · [Features](#features) · [Tech stack](#technology-stack)
 - [Architecture](#azure-architecture) · [Database](#database-er-diagram) · [DP-900 concepts](#dp-900-concepts-demonstrated)
-- [Run it locally](#local-installation) · [Deploy to Azure](#azure-configuration-and-deployment)
+- [Run it locally](#local-installation) · [Deploy to Azure](#azure-configuration-and-deployment) · [Deploy to Cloudflare](#cloudflare-deployment)
 - [API](#api-documentation) · [Security](#security) · [Testing](#testing) · [Limitations](#known-limitations) · [Roadmap](#roadmap)
 
 ## Overview
@@ -203,6 +203,14 @@ optional Entra sign-in and Azure OpenAI setup, monitoring and cleanup:
 **Cost:** the defaults (F1 App Service, Azure SQL free offer, Flex Consumption) are designed
 to cost about **USD 0–1/month** — see [docs/azure-cost.md](docs/azure-cost.md).
 **Cleanup:** `az group delete -n rg-momentum --yes`.
+
+## Cloudflare deployment
+
+Cloudflare Pages serves the React build and proxies `/api/*` through a Cloudflare Tunnel
+to the Express API and SQLite database on the laptop. The browser uses the Pages origin
+for the frontend, session cookies and CSRF. Sign-in and habit tracking require the laptop,
+backend and tunnel to stay running. See [the Cloudflare runbook](docs/cloudflare-deployment.md)
+for the deployment and reboot commands.
 
 ## API documentation
 
