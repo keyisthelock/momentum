@@ -1,0 +1,164 @@
+@import 'tailwindcss';
+
+/* Class-based dark mode: <html class="dark"> */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+  Momentum design tokens. Components use the semantic names (bg, surface, ink, accent…),
+  never raw hex values, so both themes stay in step.
+*/
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-bg: var(--m-bg);
+  --color-surface: var(--m-surface);
+  --color-raised: var(--m-raised);
+  --color-line: var(--m-line);
+  --color-line-strong: var(--m-line-strong);
+  --color-ink: var(--m-ink);
+  --color-ink-2: var(--m-ink-2);
+  --color-ink-3: var(--m-ink-3);
+  --color-accent: var(--m-accent);
+  --color-accent-ink: var(--m-accent-ink);
+  --color-accent-soft: var(--m-accent-soft);
+  --color-violet: var(--m-violet);
+  --color-violet-soft: var(--m-violet-soft);
+  --color-danger: var(--m-danger);
+  --color-danger-soft: var(--m-danger-soft);
+  --color-warn: var(--m-warn);
+
+  --radius-panel: 16px;
+  --radius-control: 10px;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root {
+  --m-bg: #f5f6f4;
+  --m-surface: #ffffff;
+  --m-raised: #eef0ed;
+  --m-line: #e1e4df;
+  --m-line-strong: #c9cec7;
+  --m-ink: #15181b;
+  --m-ink-2: #4a5259;
+  --m-ink-3: #6f777e;
+  --m-accent: #047857;
+  --m-accent-ink: #ffffff;
+  --m-accent-soft: #d8f3e8;
+  --m-violet: #6d4fd8;
+  --m-violet-soft: #ece7fd;
+  --m-danger: #c2412d;
+  --m-danger-soft: #fbe5e0;
+  --m-warn: #b45309;
+  /* Sequential (heatmap) ramp — one hue, light → dark */
+  --m-seq-0: #e6e9e4;
+  --m-seq-1: #b7e9d2;
+  --m-seq-2: #6fd2a8;
+  --m-seq-3: #23a877;
+  --m-seq-4: #04724f;
+  color-scheme: light;
+}
+
+.dark {
+  --m-bg: #121417;
+  --m-surface: #1a1d21;
+  --m-raised: #22262b;
+  --m-line: #2a2f35;
+  --m-line-strong: #3a4047;
+  --m-ink: #eceff1;
+  --m-ink-2: #b1b9c1;
+  --m-ink-3: #8b949d;
+  --m-accent: #34d399;
+  --m-accent-ink: #062b1e;
+  --m-accent-soft: #143528;
+  --m-violet: #a78bfa;
+  --m-violet-soft: #2a2343;
+  --m-danger: #f07a64;
+  --m-danger-soft: #3a211d;
+  --m-warn: #f2b45a;
+  --m-seq-0: #22262b;
+  --m-seq-1: #17473a;
+  --m-seq-2: #1b7a59;
+  --m-seq-3: #25b07f;
+  --m-seq-4: #5eeab4;
+  color-scheme: dark;
+}
+
+html {
+  background: var(--m-bg);
+  color: var(--m-ink);
+  font-family: var(--font-sans);
+  font-feature-settings: 'cv11', 'ss01';
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  min-height: 100dvh;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--m-accent) 30%, transparent);
+}
+
+/* Visible, consistent keyboard focus everywhere. */
+:focus-visible {
+  outline: 2px solid var(--m-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  letter-spacing: -0.02em;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Skeleton shimmer */
+@keyframes m-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--m-raised) 0%, var(--m-line) 40%, var(--m-raised) 80%);
+  background-size: 200% 100%;
+  animation: m-shimmer 1.4s linear infinite;
+}
+
+/* Respect the OS setting and the in-app "reduce motion" preference. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+/* Recharts: keep tooltips/axes on-theme */
+.recharts-cartesian-axis-tick-value {
+  fill: var(--m-ink-3);
+  font-size: 12px;
+}
+.recharts-cartesian-grid line {
+  stroke: var(--m-line);
+}
+
+input[type='range'] {
+  accent-color: var(--m-accent);
+}

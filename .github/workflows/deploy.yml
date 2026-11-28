@@ -1,0 +1,86 @@
+# Deploys application code to EXISTING Azure resources (created separately with Bicep —
+# see docs/azure-deployment.md). This workflow never creates billable infrastructure.
+#
+# Authentication uses GitHub OIDC (workload identity federation): no Azure passwords or
+# publish profiles are stored in GitHub. Required repository variables (not secrets):
+#   AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID, AZURE_WEBAPP_NAME,
+#   AZURE_FUNCTIONAPP_NAME (optional)
+name: Deploy to Azure
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy_functions:
+        description: Also deploy the Azure Functions app
+        type: boolean
+        default: true
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Test before deploying
+        run: npm run test:unit && npm run test:db && npm run test:api
+      - name: Build
+        run: npm run build
+
+      - name: Assemble web app package
+        run: |
+          set -euo pipefail
+          mkdir -p release/backend release/frontend
+          cp -r backend/dist backend/package.json release/backend/
+          cp package-lock.json release/backend/ 2>/dev/null || true
+          cp -r frontend/dist release/frontend/dist
+          cp -r database release/database
+          # Production dependencies only, installed next to the backend.
+          (cd release/backend && npm install --omit=dev --no-audit --no-fund --workspaces=false)
+          (cd release && zip -qr ../webapp.zip .)
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy web app
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.AZURE_WEBAPP_NAME }}
+          package: webapp.zip
+
+      - name: Assemble Functions package
+        if: ${{ inputs.deploy_functions && vars.AZURE_FUNCTIONAPP_NAME != '' }}
+        run: |
+          set -euo pipefail
+          mkdir -p func-release
+          cp -r azure-functions/dist azure-functions/host.json azure-functions/package.json func-release/
+          (cd func-release && npm install --omit=dev --no-audit --no-fund --workspaces=false)
+
+      - name: Deploy Functions (Flex Consumption)
+        if: ${{ inputs.deploy_functions && vars.AZURE_FUNCTIONAPP_NAME != '' }}
+        uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ vars.AZURE_FUNCTIONAPP_NAME }}
+          package: func-release
+          sku: flexconsumption
+
+      - name: Smoke test
+        run: |
+          for i in $(seq 1 20); do
+            if curl -fsS "https://${{ vars.AZURE_WEBAPP_NAME }}.azurewebsites.net/api/health"; then exit 0; fi
+            sleep 15
+          done
+          echo "Health check did not pass" && exit 1

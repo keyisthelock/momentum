@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Type-check, test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Type-check
+        run: npm run typecheck
+      - name: Unit tests (streaks, time zones, gamification, insights)
+        run: npm run test:unit
+      - name: Database tests (SQLite, user isolation, integrity)
+        run: npm run test:db
+      - name: API integration tests
+        run: npm run test:api
+      - name: Build
+        run: npm run build
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end tests
+        run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: tests/e2e/.report
+          retention-days: 7
+
+  infrastructure:
+    name: Validate Bicep
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Bicep (syntax + type checks, no Azure access needed)
+        run: |
+          az bicep install
+          az bicep build --file infrastructure/bicep/main.bicep --stdout > /dev/null
+          az bicep lint --file infrastructure/bicep/main.bicep

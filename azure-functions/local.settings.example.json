@@ -1,0 +1,9 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_WORKER_RUNTIME": "node",
+    "MOMENTUM_API_URL": "http://localhost:4000",
+    "JOBS_API_KEY": "same-value-as-backend-JOBS_API_KEY"
+  }
+}
