@@ -1,5 +1,5 @@
 import { type FormEvent, useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { Logo } from '../components/layout/Logo';
 import { Button, Field, Input } from '../components/ui';
 import { ApiError } from '../lib/api';
@@ -13,8 +13,7 @@ const OAUTH_ERRORS: Record<string, string> = {
 };
 
 export default function Auth({ mode }: { mode: 'login' | 'register' }) {
-  const { signIn, signUp, signInDemo } = useSession();
-  const navigate = useNavigate();
+  const { status, signIn, signUp, signInDemo } = useSession();
   const location = useLocation();
   const [params] = useSearchParams();
   const { data: providers } = useQuery<{ microsoft: boolean; demo: boolean }>('/auth/providers');
@@ -24,6 +23,7 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(OAUTH_ERRORS[params.get('error') ?? ''] ?? null);
   const [busy, setBusy] = useState<'form' | 'demo' | null>(null);
+  const [redirectTo, setRedirectTo] = useState('/dashboard');
   const from = (location.state as { from?: string } | null)?.from ?? '/dashboard';
   const isLogin = mode === 'login';
 
@@ -40,12 +40,12 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
     if (!isLogin && !name.trim()) errs.displayName = 'Tell us what to call you';
     setErrors(errs);
     if (Object.keys(errs).length) return;
+    setRedirectTo(isLogin ? from : '/habits?new=1');
     setBusy('form');
     setFormError(null);
     try {
       if (isLogin) await signIn(email, password);
       else await signUp({ email, password, displayName: name.trim() });
-      navigate(isLogin ? from : '/habits?new=1', { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {
         setErrors(err.fieldErrors());
@@ -57,17 +57,19 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
   }
 
   async function demo() {
+    setRedirectTo('/dashboard');
     setBusy('demo');
     setFormError(null);
     try {
       await signInDemo();
-      navigate('/dashboard', { replace: true });
     } catch (err) {
       setFormError(err instanceof ApiError ? err.message : 'The demo is unavailable right now.');
     } finally {
       setBusy(null);
     }
   }
+
+  if (status === 'signed-in') return <Navigate to={redirectTo} replace />;
 
   return (
     <div className="flex min-h-dvh flex-col bg-bg">

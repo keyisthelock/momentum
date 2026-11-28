@@ -69,12 +69,6 @@ function Private({ children }: { children: ReactNode }) {
   );
 }
 
-function PublicOnly({ children }: { children: ReactNode }) {
-  const { status } = useSession();
-  if (status === 'signed-in') return <Navigate to="/dashboard" replace />;
-  return <Suspense fallback={null}>{children}</Suspense>;
-}
-
 export function App() {
   const location = useLocation();
   useEffect(() => {
@@ -86,8 +80,8 @@ export function App() {
   return (
     <Routes>
       <Route path="/" element={<Suspense fallback={null}><Landing /></Suspense>} />
-      <Route path="/login" element={<PublicOnly><Auth mode="login" /></PublicOnly>} />
-      <Route path="/register" element={<PublicOnly><Auth mode="register" /></PublicOnly>} />
+      <Route path="/login" element={<Suspense fallback={null}><Auth mode="login" /></Suspense>} />
+      <Route path="/register" element={<Suspense fallback={null}><Auth mode="register" /></Suspense>} />
       <Route path="/dashboard" element={<Private><Dashboard /></Private>} />
       <Route path="/habits" element={<Private><Habits /></Private>} />
       <Route path="/habits/:id" element={<Private><HabitDetail /></Private>} />

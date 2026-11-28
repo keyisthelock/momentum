@@ -15,7 +15,7 @@ async function register(page: Page, email: string) {
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill('a strong pass phrase');
   await page.getByRole('button', { name: 'Create account' }).click();
-  await page.waitForURL('**/habits');
+  await page.waitForURL((url) => url.pathname === '/habits');
 }
 
 test('landing page has the tagline and works signed out', async ({ page }) => {
